@@ -1,0 +1,745 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADMIN | KEMEROVO RP</title>
+    <link rel="stylesheet" href="ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <link rel="stylesheet" href="assets__v1.0.2/css(archive)/main.css">
+    <link rel="stylesheet" href="assets__v1.0.2/css(archive)/admin.css">
+    <script>
+        (async function() {
+            try {
+                const response = await fetch('https://kem-rp.com/api/utils/check-admin-access.php', {
+                    credentials: 'include'
+                });
+                
+                if (!response.ok) {
+                    if (response.status === 403) {
+                        window.location.href = '/errors/403.html';
+                    } else if (response.status === 401) {
+                        window.location.href = '/';
+                    } else {
+                        throw new Error('Ошибка проверки доступа');
+                    }
+                    return;
+                }
+                
+                const data = await response.json();
+                if (!data.success || !data.hasAccess) {
+                    window.location.href = '/errors/403.html';
+                }
+            } catch (error) {
+                console.error('Ошибка:', error);
+                window.location.href = '/';
+            }
+        })();
+    </script>
+</head>
+<body>
+    <div class="news-ticker">
+        <div class="ticker__label">
+            <i class="fas fa-bolt"></i>
+            <span>НОВОСТИ</span>
+        </div>
+        <div class="ticker__wrapper">
+            <div class="ticker__content">
+                Загрузка информации...
+            </div>
+        </div>
+    </div>
+
+    <header class="header">
+        <div class="header__logo">KEMEROVO</div>
+        <nav class="header__nav">
+            <a href="index.htm">Главная</a>
+            <a href="forum.html">Форум</a>
+            <a href="shop.html">Магазин</a>
+            <a href="rules.html">Правила</a>
+        </nav>
+        <div class="header__actions">
+            <a href="admin.html" id="adminPanelBtn" style="display: none;">
+                <i class="fas fa-shield-alt"></i>
+                <span>Админ панель</span>
+            </a>
+            <div id="notificationsBtn" style="display: none;">
+                <i class="fas fa-bell"></i>
+                <span class="notifications-badge" id="notificationsBadge" style="display: none;">0</span>
+                <div class="notifications-dropdown">
+                    <div class="notifications-header">
+                        <h3>Уведомления</h3>
+                        <button class="mark-all-read" onclick="markAllNotificationsRead(event)">Прочитать все</button>
+                    </div>
+                    <div class="notifications-list" id="notificationsList">
+                        <div class="notification-empty">Загрузка...</div>
+                    </div>
+                </div>
+            </div>
+            <button class="btn-discord" id="discordAuthBtn">
+                <i class="fab fa-discord"></i>
+                <span class="btn-text">Войти</span>
+            </button>
+            <div class="profile-menu" id="profileMenu" style="display: none;">
+                <div class="profile-dropdown">
+                    <a href="/user/" class="dropdown-item" id="profileLink">
+                        <i class="fas fa-user"></i>
+                        <span>Мой профиль</span>
+                    </a>
+                    <a href="transactions.html" class="dropdown-item">
+                        <i class="fas fa-history"></i>
+                        <span>Транзакции</span>
+                    </a>
+                    <button class="dropdown-item" id="promoBtn">
+                        <i class="fas fa-ticket-alt"></i>
+                        <span>Активировать промокод</span>
+                    </button>
+                    <a href="user-settings.html" class="dropdown-item" id="userSettingsBtn">
+                        <i class="fas fa-cog"></i>
+                        <span>Настройки</span>
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <button class="dropdown-item" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Выйти</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <section class="admin-page">
+        <div class="admin-layout">
+            <aside class="admin-sidebar">
+                <div class="admin-sidebar-header">
+                    <div class="admin-sidebar-title">
+                        KEMEROVO <span>RP</span>
+                    </div>
+                </div>
+                
+                <nav class="admin-nav">
+                    <div class="admin-nav-section">
+                        <div class="admin-nav-section-title">Управление</div>
+                        <a href="#logs" class="admin-nav-item" data-tab="logs">
+                            <i class="fas fa-history"></i>
+                            Логи действий
+                        </a>
+                        <a href="#users" class="admin-nav-item" data-tab="users">
+                            <i class="fas fa-users-cog"></i>
+                            Управление пользователями
+                        </a>
+                        <a href="#profile-reports" class="admin-nav-item" data-tab="profile-reports">
+                            <i class="fas fa-flag"></i>
+                            Жалобы на профиль
+                        </a>
+                        <a href="#rules" class="admin-nav-item" data-tab="rules">
+                            <i class="fas fa-gavel"></i>
+                            Редактирование правил
+                        </a>
+                        <a href="#roles" class="admin-nav-item" data-tab="roles">
+                            <i class="fas fa-user-tag"></i>
+                            Управление ролями
+                        </a>
+                        <a href="#dynamic-forms" class="admin-nav-item" data-tab="dynamic-forms">
+                            <i class="fas fa-file-alt"></i>
+                            Динамические формы
+                        </a>
+                        <a href="#security" class="admin-nav-item" data-tab="security">
+                            <i class="fas fa-shield-alt"></i>
+                            Логи безопасности
+                        </a>
+                    </div>
+                </nav>
+            </aside>
+            
+            <div class="admin-content">
+                <div class="welcome-section">
+                    <div class="welcome-header">
+                        <h2>Добро пожаловать в админ-панель</h2>
+                    </div>
+                    
+                    <div class="warning-card warning-critical">
+                        <div class="warning-icon">
+                            <i class="fas fa-lock"></i>
+                        </div>
+                        <div class="warning-content">
+                            <h3>1. Конфиденциальность</h3>
+                            <p>Вся информация, полученная в админ-панели, является строго конфиденциальной и не подлежит разглашению лицам, не имеющим соответствующих полномочий. Нарушение влечет дисциплинарное взыскание вплоть до снятия полномочий.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="warning-card warning-critical">
+                        <div class="warning-icon">
+                            <i class="fas fa-camera"></i>
+                        </div>
+                        <div class="warning-content">
+                            <h3>2. Запрет на скриншоты и видео</h3>
+                            <p>Создание скриншотов, видеозаписей или любой другой фиксации интерфейса админ-панели категорически запрещено. Публикация материалов в открытых источниках рассматривается как грубое нарушение безопасности и влечет немедленное отстранение.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="warning-card warning-important">
+                        <div class="warning-icon">
+                            <i class="fas fa-user-shield"></i>
+                        </div>
+                        <div class="warning-content">
+                            <h3>3. Ответственность за учетную запись</h3>
+                            <p>Администратор несет персональную ответственность за все действия, совершенные с его учетной записи. Передача данных для входа третьим лицам запрещена. В случае компрометации необходимо немедленно уведомить технический отдел.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="warning-card warning-important">
+                        <div class="warning-icon">
+                            <i class="fas fa-database"></i>
+                        </div>
+                        <div class="warning-content">
+                            <h3>4. Конфиденциальность пользовательских данных</h3>
+                            <p>Запрещено просматривать, копировать или передавать третьим лицам персональные данные пользователей (email, IP-адреса, личные сообщения и т.д.) без служебной необходимости. Доступ к данным осуществляется только в рамках выполнения прямых обязанностей.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="warning-card warning-important">
+                        <div class="warning-icon">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="warning-content">
+                            <h3>5. Обязанность сообщать об инцидентах</h3>
+                            <p>При обнаружении подозрительной активности, ошибок в работе системы или попыток взлома администратор обязан незамедлительно сообщить об этом в технический отдел или руководству.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="warning-card warning-info">
+                        <div class="warning-icon">
+                            <i class="fas fa-shield"></i>
+                        </div>
+                        <div class="warning-content">
+                            <h3>6. Запрет на вмешательство в работу системы</h3>
+                            <p>Запрещено предпринимать попытки обхода механизмов безопасности, модификации кода, SQL-инъекции или любые другие действия, направленные на нарушение целостности и работоспособности системы.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="warning-card warning-info">
+                        <div class="warning-icon">
+                            <i class="fas fa-tools"></i>
+                        </div>
+                        <div class="warning-content">
+                            <h3>7. Своевременное информирование о проблемах</h3>
+                            <p>При обнаружении технических неполадок, ошибок в интерфейсе или некорректной работы функционала администратор обязан сообщить об этом в технический отдел для оперативного устранения.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="warning-card warning-info">
+                        <div class="warning-icon">
+                            <i class="fas fa-comment-slash"></i>
+                        </div>
+                        <div class="warning-content">
+                            <h3>8. Конфиденциальность внутренних обсуждений</h3>
+                            <p>Информация о внутренних обсуждениях, планах развития проекта, кадровых решениях и других служебных вопросах не подлежит разглашению третьим лицам.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="warning-card warning-security">
+                        <div class="warning-icon">
+                            <i class="fas fa-bug"></i>
+                        </div>
+                        <div class="warning-content">
+                            <h3>9. Запрет на использование уязвимостей</h3>
+                            <p>При обнаружении уязвимости в системе администратор обязан немедленно сообщить о ней техническому отделу, а не использовать её в личных целях или передавать информацию третьим лицам.</p>
+                        </div>
+                    </div>
+                    
+                    <div class="warning-footer">
+                        <span>Последнее обновление: 21.03.2026</span>
+                    </div>
+                </div>
+                
+                <div class="admin-tab" id="tab-roles">
+                    <div class="admin-content-header">
+                        <h2 class="admin-content-title">
+                            Управление ролями
+                        </h2>
+                        <button class="admin-action-btn" id="createRoleBtn">
+                            <i class="fas fa-plus"></i>
+                            Создать роль
+                        </button>
+                    </div>
+                    
+                    <div class="admin-roles-grid">
+                    </div>
+                </div>
+                
+                <div class="admin-tab" id="tab-users">
+                    <div class="admin-content-header">
+                        <h2 class="admin-content-title">
+                            Управление пользователями
+                        </h2>
+                        <div class="admin-search">
+                            <i class="fas fa-search"></i>
+                            <input type="text" placeholder="Поиск пользователей...">
+                        </div>
+                    </div>
+                    
+                    <div class="admin-users-table">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Пользователь</th>
+                                    <th>Роли</th>
+                                    <th>Статус</th>
+                                    <th>Дата регистрации</th>
+                                    <th>Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="5" class="admin-loading-cell">Загрузка пользователей...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        
+                        <div class="admin-pagination-container" id="usersPagination"></div>
+                    </div>
+                </div>
+                
+                <div class="admin-tab" id="tab-profile-reports">
+                    <div class="admin-content-header">
+                        <h2 class="admin-content-title">
+                            Жалобы на профили
+                        </h2>
+                        <div class="admin-logs-actions">
+                            <button class="admin-action-btn" id="refreshProfileReportsBtn">
+                                <i class="fas fa-sync-alt"></i>
+                                Обновить
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="admin-profile-reports-stats">
+                        <div class="admin-profile-reports-stat-card total">
+                            <div class="admin-profile-reports-stat-icon">
+                                <i class="fas fa-flag"></i>
+                            </div>
+                            <div class="admin-profile-reports-stat-info">
+                                <div class="admin-profile-reports-stat-label">Всего жалоб</div>
+                                <div class="admin-profile-reports-stat-value" id="totalReportsCount">0</div>
+                            </div>
+                        </div>
+                        
+                        <div class="admin-profile-reports-stat-card pending">
+                            <div class="admin-profile-reports-stat-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <div class="admin-profile-reports-stat-info">
+                                <div class="admin-profile-reports-stat-label">В ожидании</div>
+                                <div class="admin-profile-reports-stat-value" id="pendingReportsCount">0</div>
+                            </div>
+                        </div>
+                        
+                        <div class="admin-profile-reports-stat-card in-progress">
+                            <div class="admin-profile-reports-stat-icon">
+                                <i class="fas fa-sync-alt"></i>
+                            </div>
+                            <div class="admin-profile-reports-stat-info">
+                                <div class="admin-profile-reports-stat-label">В работе</div>
+                                <div class="admin-profile-reports-stat-value" id="inProgressReportsCount">0</div>
+                            </div>
+                        </div>
+                        
+                        <div class="admin-profile-reports-stat-card resolved">
+                            <div class="admin-profile-reports-stat-icon">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                            <div class="admin-profile-reports-stat-info">
+                                <div class="admin-profile-reports-stat-label">Решено</div>
+                                <div class="admin-profile-reports-stat-value" id="resolvedReportsCount">0</div>
+                            </div>
+                        </div>
+                        
+                        <div class="admin-profile-reports-stat-card rejected">
+                            <div class="admin-profile-reports-stat-icon">
+                                <i class="fas fa-times-circle"></i>
+                            </div>
+                            <div class="admin-profile-reports-stat-info">
+                                <div class="admin-profile-reports-stat-label">Отклонено</div>
+                                <div class="admin-profile-reports-stat-value" id="rejectedReportsCount">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="admin-profile-reports-filters">
+                        <select class="admin-profile-reports-filter-select" id="profileReportsStatusFilter">
+                            <option value="all">Все статусы</option>
+                            <option value="pending">В ожидании</option>
+                            <option value="in-progress">В работе</option>
+                            <option value="resolved">Решено</option>
+                            <option value="rejected">Отклонено</option>
+                        </select>
+                        
+                        <div class="admin-search">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="profileReportsSearch" placeholder="Поиск по имени или ID...">
+                        </div>
+                    </div>
+                    
+                    <div class="admin-profile-reports-table-container">
+                        <table class="admin-profile-reports-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Нарушитель</th>
+                                    <th>Заявитель</th>
+                                    <th>Причина</th>
+                                    <th>Статус</th>
+                                    <th>Дата</th>
+                                    <th>Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody id="profileReportsTableBody">
+                                <tr>
+                                    <td colspan="7" class="admin-loading-cell">Загрузка жалоб...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="admin-pagination-container" id="profileReportsPagination"></div>
+                </div>
+                
+                <div class="admin-tab" id="tab-dynamic-forms">
+                    <div class="admin-content-header">
+                        <h2 class="admin-content-title">
+                            Динамические формы
+                        </h2>
+                        <button class="admin-action-btn" id="createDynamicFormBtn">
+                            <i class="fas fa-plus"></i>
+                            Создать форму
+                        </button>
+                    </div>
+                    
+                    <div id="dynamicFormsList">
+                        <div class="admin-loading-cell">Загрузка форм...</div>
+                    </div>
+                </div>
+                
+                <div class="admin-tab" id="tab-rules">
+                    <div class="admin-content-header">
+                        <h2 class="admin-content-title">
+                            Редактирование правил
+                        </h2>
+                        <div style="display: flex; gap: 10px;">
+                            <button class="admin-action-btn" id="addCategoryBtn">
+                                <i class="fas fa-folder-plus"></i> Создать категорию
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="admin-rules-editor">
+                    </div>
+                </div>
+                
+                <div class="admin-tab" id="tab-logs">
+                    <div class="admin-content-header">
+                        <h2 class="admin-content-title">
+                            Логи действий администраторов
+                        </h2>
+                        <div class="admin-logs-actions">
+                            <button class="admin-action-btn" id="refreshLogsBtn">
+                                <i class="fas fa-sync-alt"></i>
+                                Обновить
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="admin-logs-filters">
+                        <div class="admin-logs-filter-group">
+                            <select class="admin-logs-filter" id="logActionFilter">
+                                <option value="all">Все действия</option>
+                            </select>
+                            
+                            <select class="admin-logs-filter" id="logUserFilter">
+                                <option value="">Все пользователи</option>
+                            </select>
+                            
+                            <input type="date" class="admin-logs-filter" id="logDateFrom" placeholder="Дата от">
+                            
+                            <input type="date" class="admin-logs-filter" id="logDateTo" placeholder="Дата до">
+                            
+                            <button class="admin-logs-apply-btn" id="applyLogFilters">
+                                <i class="fas fa-filter"></i>
+                                Применить
+                            </button>
+                            
+                            <button class="admin-logs-reset-btn" id="resetLogFilters">
+                                <i class="fas fa-times"></i>
+                                Сбросить
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="admin-logs-table-container">
+                        <table class="admin-logs-table">
+                            <thead>
+                                <tr>
+                                    <th>Время</th>
+                                    <th>Пользователь</th>
+                                    <th>Действие</th>
+                                    <th>Детали</th>
+                                </tr>
+                            </thead>
+                            <tbody id="logsTableBody">
+                                <tr>
+                                    <td colspan="4" class="admin-logs-loading">Загрузка логов...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="admin-logs-pagination" id="logsPagination"></div>
+                </div>
+                
+                <div class="admin-tab" id="tab-security">
+                    <div class="admin-content-header">
+                        <h2 class="admin-content-title">
+                            Логи безопасности
+                        </h2>
+                        <div class="admin-logs-actions">
+                            <button class="admin-action-btn" id="refreshSecurityLogsBtn">
+                                <i class="fas fa-sync-alt"></i>
+                                Обновить
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="admin-logs-filters">
+                        <div class="admin-logs-filter-group">
+                            <select class="admin-logs-filter" id="securityEventFilter">
+                                <option value="all">Все события</option>
+                            </select>
+                            
+                            <select class="admin-logs-filter" id="securityUserFilter">
+                                <option value="">Все пользователи</option>
+                            </select>
+                            
+                            <input type="date" class="admin-logs-filter" id="securityDateFrom" placeholder="Дата от">
+                            
+                            <input type="date" class="admin-logs-filter" id="securityDateTo" placeholder="Дата до">
+                            
+                            <button class="admin-logs-apply-btn" id="applySecurityFilters">
+                                <i class="fas fa-filter"></i>
+                                Применить
+                            </button>
+                            
+                            <button class="admin-logs-reset-btn" id="resetSecurityFilters">
+                                <i class="fas fa-times"></i>
+                                Сбросить
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="admin-logs-table-container">
+                        <table class="admin-logs-table">
+                            <thead>
+                                <tr>
+                                    <th>Время</th>
+                                    <th>Пользователь</th>
+                                    <th>Событие</th>
+                                    <th>IP адрес</th>
+                                    <th>Детали</th>
+                                </tr>
+                            </thead>
+                            <tbody id="securityLogsTableBody">
+                                <tr>
+                                    <td colspan="5" class="admin-logs-loading">Загрузка логов безопасности...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <div class="admin-logs-pagination" id="securityLogsPagination"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="admin-modal-overlay" id="roleModal">
+        <div class="admin-modal">
+            <div class="admin-modal-header">
+                <h3 class="admin-modal-title">
+                    Создание новой роли
+                </h3>
+                <button class="admin-modal-close"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="admin-modal-body">
+                <div class="admin-modal-group">
+                    <label class="admin-modal-label">Название роли</label>
+                    <input type="text" class="admin-modal-input" id="roleNameInput" placeholder="Например: Модератор">
+                </div>
+                
+                <div class="admin-modal-group">
+                    <label class="admin-modal-label">Цвет роли</label>
+                    <div class="admin-color-picker">
+                        <input type="color" class="admin-color-input admin-modal-input" id="roleColorInput" value="#5f6aea">
+                        <div class="admin-color-presets">
+                            <div class="admin-color-preset" style="background: #5f6aea;" data-color="#5f6aea" title="#5f6aea"></div>
+                            <div class="admin-color-preset" style="background: #dc3545;" data-color="#dc3545" title="#dc3545"></div>
+                            <div class="admin-color-preset" style="background: #28a745;" data-color="#28a745" title="#28a745"></div>
+                            <div class="admin-color-preset" style="background: #ffc107;" data-color="#ffc107" title="#ffc107"></div>
+                            <div class="admin-color-preset" style="background: #17a2b8;" data-color="#17a2b8" title="#17a2b8"></div>
+                            <div class="admin-color-preset" style="background: #6f42c1;" data-color="#6f42c1" title="#6f42c1"></div>
+                            <div class="admin-color-preset" style="background: #fd7e14;" data-color="#fd7e14" title="#fd7e14"></div>
+                            <div class="admin-color-preset" style="background: #e83e8c;" data-color="#e83e8c" title="#e83e8c"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="admin-modal-group">
+                    <label class="admin-modal-label">Иконка роли (Font Awesome)</label>
+                    <div class="admin-icon-selector">
+                        <div class="admin-icon-preview" id="roleIconPreview">
+                            <i class="fa-solid fa-user"></i>
+                        </div>
+                        <button type="button" class="admin-icon-select-btn" id="selectRoleIconBtn">
+                            <i class="fas fa-icons"></i> Выбрать иконку
+                        </button>
+                        <input type="hidden" id="roleIconInput" value="fa-solid fa-user">
+                    </div>
+                </div>
+                
+                <input type="hidden" id="roleIdField" value="">
+                
+                <div class="admin-modal-group">
+                    <label class="admin-modal-label">Права роли</label>
+                    <div class="admin-permissions-grid"></div>
+                </div>
+            </div>
+            <div class="admin-modal-footer">
+                <button class="admin-modal-cancel">Отмена</button>
+                <button class="admin-modal-save" id="saveRoleBtn">Создать роль</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="admin-modal-overlay" id="categoryModal">
+        <div class="admin-modal">
+            <div class="admin-modal-header">
+                <h3 class="admin-modal-title" id="categoryModalTitle">
+                    Создание категории
+                </h3>
+                <button class="admin-modal-close"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="admin-modal-body">
+                <div class="admin-modal-group">
+                    <label class="admin-modal-label">Ключ категории (уникальный латиницей)</label>
+                    <input type="text" class="admin-modal-input" id="categoryKey" placeholder="например: criminal">
+                </div>
+                <div class="admin-modal-group">
+                    <label class="admin-modal-label">Название категории</label>
+                    <input type="text" class="admin-modal-input" id="categoryTitle" placeholder="Уголовный кодекс">
+                </div>
+                <div class="admin-modal-group">
+                    <label class="admin-modal-label">Описание</label>
+                    <textarea class="admin-modal-input" id="categoryDescription" rows="2" placeholder="Краткое описание"></textarea>
+                </div>
+                <div class="admin-modal-group">
+                    <label class="admin-modal-label">Иконка (Font Awesome, например fa-balance-scale)</label>
+                    <input type="text" class="admin-modal-input" id="categoryIcon" placeholder="fa-balance-scale">
+                </div>
+                <div class="admin-modal-group">
+                    <label class="admin-modal-label">Цвет</label>
+                    <div class="admin-color-picker">
+                        <input type="color" class="admin-color-input" id="categoryColor" value="#5f6aea">
+                        <div class="admin-color-presets">
+                            <span class="admin-color-preset" style="background: #5f6aea"></span>
+                            <span class="admin-color-preset" style="background: #5865F2"></span>
+                            <span class="admin-color-preset" style="background: #e74c3c"></span>
+                            <span class="admin-color-preset" style="background: #3498db"></span>
+                            <span class="admin-color-preset" style="background: #9b59b6"></span>
+                        </div>
+                    </div>
+                </div>
+                <input type="hidden" id="categoryId" value="">
+            </div>
+            <div class="admin-modal-footer">
+                <button class="admin-modal-cancel">Отмена</button>
+                <button class="admin-modal-save" id="saveCategoryBtn">Сохранить</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="admin-modal-overlay" id="ruleModal">
+        <div class="admin-modal">
+            <div class="admin-modal-header">
+                <h3 class="admin-modal-title" id="ruleModalTitle">
+                    Добавление правила
+                </h3>
+                <button class="admin-modal-close"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="admin-modal-body">
+                <div class="admin-modal-group">
+                    <textarea class="admin-modal-input" id="ruleText" rows="5" placeholder="Введите текст правила..."></textarea>
+                </div>
+                <input type="hidden" id="ruleId" value="">
+                <input type="hidden" id="ruleSectionId" value="">
+            </div>
+            <div class="admin-modal-footer">
+                <button class="admin-modal-cancel">Отмена</button>
+                <button class="admin-modal-save" id="saveRuleBtn">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="footer">
+        <div class="footer__top">
+            <div class="footer__logo-section">
+                <div class="footer__logo">KRP</div>
+                <div class="footer__desc">
+                    Реалистичная жизнь в городе Кемерово на платформе Roblox. Строй карьеру, развивай бизнес или уйди в криминал — выбор за тобой.
+                </div>
+            </div>
+            
+            <div class="footer__links-group">
+                <div class="footer__links-title">Навигация</div>
+                <a href="index.htm">Главная</a>
+                <a href="forum.html">Форум</a>
+                <a href="shop.html">Магазин</a>
+                <a href="rules.html">Правила</a>
+            </div>
+            
+            <div class="footer__links-group">
+                <div class="footer__links-title">Информация</div>
+                <a href="pages/privacy.html">Политика конфиденциальности</a>
+                <a href="pages/terms.html">Пользовательское соглашение</a>
+                <a href="https://discord.gg/kemerovo" target="_blank">Поддержка</a>
+                <a href="https://status.kem-rp.com" target="_blank">Статус сервера</a>
+            </div>
+        </div>
+        
+        <div class="footer__bottom">
+            <div class="social-links">
+                <a href="https://discord.gg/kemerovo" target="_blank" aria-label="Discord">
+                    <i class="fab fa-discord"></i>
+                </a>
+                <a href="https://t.me/kemerovo_rbx" target="_blank" aria-label="Telegram">
+                    <i class="fab fa-telegram"></i>
+                </a>
+                <a href="https://www.youtube.com/@kemerovo_rp" target="_blank" aria-label="YouTube">
+                    <i class="fab fa-youtube"></i>
+                </a>
+            </div>
+            <div>
+              © 2026 KEMEROVO RP. Все права защищены.
+              <br>
+              Developed by <a href="https://discord.com/users/795668502001352724" target="_blank" rel="noopener noreferrer">@Nyxaris</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="assets__v1.0.2/js/utils/console-warning.js"></script>
+    <script src="assets__v1.0.2/js/utils/announcements.js"></script>
+    <script type="module" src="assets__v1.0.2/js/utils/auth.js"></script>
+    <script type="module" src="assets__v1.0.2/js/admin/main.js"></script>
+    <script type="module" src="assets__v1.0.2/js/utils/support-console.js"></script>
+    <script type="module" src="assets__v1.0.2/js/utils/security-checks.js"></script>
+    <script src="assets__v1.0.2/js/utils/notifications.js"></script>
+    <script src="assets__v1.0.2/js/utils/ticker.js"></script>
+</body>
+</html>
